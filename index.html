@@ -273,7 +273,7 @@ const S={ready:false,user:null,isAdmin:false,loadErr:false,fatal:'',authMode:'lo
   chartSel:'all',guideSel:'',sc:{type:'pain'},scOut:null,editing:null};
 
 /* ---------- cloud storage ---------- */
-const toCls=r=>r?{name:r.name,start:r.start_date,end:r.end_date,createdAt:r.created_at,roster:Array.isArray(r.roster)?r.roster:[],hasRoster:'roster' in r}:null;
+const toCls=r=>r?{name:r.name,start:r.start_date,end:r.end_date===ORIGINAL_END&&r.start_date>=ORIGINAL_FROM?EXTENDED_END:r.end_date,createdAt:r.created_at,roster:Array.isArray(r.roster)?r.roster:[],hasRoster:'roster' in r}:null;
 const toMem=r=>({name:r.name,upline:r.upline||'',mode:Number(r.mode)||1,base:Number(r.base)||0,logs:r.logs||{},personId:r.person_id,createdAt:r.created_at});
 function myId(){const e=Object.entries(S.members).find(([,m])=>S.user&&m.personId===S.user.id);return e?e[0]:''}
 function fail(error,step,status){if(error){error.step=step||error.step||'';if(status!=null)error.status=status;throw error}}
@@ -402,8 +402,9 @@ function range(){
 function totalDays(){return S.cls?diff(S.cls.start,S.cls.end)+1:0}
 function dayNo(){if(!S.cls)return 0;const n=diff(S.cls.start,today())+1;return Math.max(0,Math.min(n,totalDays()))}
 function ended(){return S.cls&&today()>S.cls.end}
-// 二班原訂 12/17 結束；設定裡的結束日期改得更晚時，畫面和戰報會自動顯示「延長時間到 ○/○」
-const ORIGINAL_END='2026-12-17',ORIGINAL_FROM='2026-11-01';
+// 二班原訂 12/17 結束；設定裡的結束日期改得更晚時，畫面和戰報會自動顯示「更新時間到 ○○○○/○○/○○」
+const ORIGINAL_END='2026-12-17',ORIGINAL_FROM='2026-11-01',EXTENDED_END='2027-01-19'; // 雲端還是 12/17 時，自動當成 2027-01-19
+const endText=()=>S.cls.end.replace(/-/g,'/');
 function extended(){return!!S.cls&&S.cls.start>=ORIGINAL_FROM&&S.cls.start<=ORIGINAL_END&&S.cls.end>ORIGINAL_END}
 function followerSeries(m,dates){
   const logs=m.logs||{};let cur=Number(m.base)||0;
@@ -517,7 +518,7 @@ function renderHero(){
   let h=`<div class="brand">${LOGO}<div><h1 class="title">仙女飛升計畫</h1><p class="sub">${hd?(hd.k==='xmas'?'🎄 ':'🎆 ')+hd.title+'，仙女們':'日更・兩日更・三日更｜短影音成長導航'}</p></div></div>`;
   if(S.user&&S.cls){
     const ts=teamSeries(),ms=sortedMembers(),gain=ms.reduce((a,m)=>a+stats(m).gain,0);
-    h+=`<div class="classline"><span class="classname">${esc(S.cls.name)}</span><span class="dayno">${ended()?'已結業':`第 <b>${dayNo()}</b> 天`} / 共 ${totalDays()} 天</span><span class="dayno">${md(S.cls.start)}–${md(S.cls.end)}</span>${extended()?`<span class="extchip">延長時間到 ${md(S.cls.end)}</span>`:''}${ts?`<span class="heronote"><b>${sign(gain)}</b>全班漲粉</span>`:''}</div>`;
+    h+=`<div class="classline"><span class="classname">${esc(S.cls.name)}</span><span class="dayno">${ended()?'已結業':`第 <b>${dayNo()}</b> 天`} / 共 ${totalDays()} 天</span><span class="dayno">${md(S.cls.start)}–${md(S.cls.end)}</span>${extended()?`<span class="extchip">更新時間到 ${endText()}</span>`:''}${ts?`<span class="heronote"><b>${sign(gain)}</b>全班漲粉</span>`:''}</div>`;
     if(ts)h+=`<div class="herochart">${chartSVG({dates:ts.dates,line:ts.line,h:120,hero:true})}</div>`;
     else h+=`<div style="height:22px"></div>`;
   }else h+=`<div style="height:22px"></div>`;
@@ -562,7 +563,7 @@ function viewCheckin(){
   const m=S.members[S.sel];
   const done=ms.filter(x=>x.logs&&x.logs[t]);
   let h=`<div class="panel"><h2>修煉打卡</h2>`;
-  if(extended()&&!ended())h+=`<div class="notice"><b>📣 延長時間到 ${md(S.cls.end)}</b><br>原本 ${md(ORIGINAL_END)} 結束，現在繼續一起飛升。漏打的日子，把打卡日期改成發片那天就能補。</div>`;
+  if(extended()&&!ended())h+=`<div class="notice"><b>📣 更新時間到 ${endText()}</b><br>原本 ${md(ORIGINAL_END)} 結束，現在繼續一起飛升。漏打的日子，把打卡日期改成發片那天就能補。</div>`;
   if(m)h+=`<p class="muted" style="margin:0">${esc(m.name)}，今天也一起飛升 ✨</p>`;
   const showAdd=!mine;
   if(showAdd){
@@ -783,7 +784,7 @@ function analysisInsights(a){
 function viewAnalysis(){
   const a=classAnalysis();if(!a.n)return'';
   const fin=ended(),bar=x=>`<div class="bar"><i style="width:${Math.min(100,x.rate)}%;${x.total>=x.need?'background:var(--mint)':''}"></i></div>`;
-  let h=`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">${fin?'結業分析':'期中分析'}</h2><button class="btn small" data-act="finalrep">複製${fin?'結業':'期中'}總結</button></div>
+  let h=`<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">${fin?'結業分析':'期中分析'}</h2><button class="btn small" data-act="finalrep">複製${fin?'結業':'期中'}總結</button>${extended()?'<button class="btn ghost small" data-act="origrep">複製 12/17 的成績</button>':''}</div>
   <p class="muted" style="margin:6px 0 0">${md(S.cls.start)}–${md(S.cls.end)}${fin?'，已結業':`，算到今天 ${md(today())}`}。目標支數＝班期天數 ÷ 模式天數，例如三日更 32 天目標 10 支，發滿 10 支就達標。</p>
   <div class="stats"><div class="stat"><b>${a.n}</b><span>參加人數</span></div><div class="stat"><b>${num(a.total)}</b><span>全班總支數</span></div><div class="stat"><b>${a.avg}</b><span>平均每人</span></div><div class="stat"><b style="color:var(--mint)">${sign(a.gain)}</b><span>全班漲粉</span></div></div>
   <div class="stats"><div class="stat"><b>${a.perfect.length}</b><span>完成飛升</span></div><div class="stat"><b>${a.done.length}</b><span>總量達標</span></div><div class="stat"><b>${a.half.length}</b><span>完成一半以上</span></div><div class="stat"><b>${a.low.length}</b><span>需要關心</span></div></div>
@@ -796,6 +797,15 @@ function viewAnalysis(){
     <div class="mfoot"><span>達標 ${x.weeksOk}/${x.weeks.length} 週｜有發片 ${x.postDays} 天｜粉絲 ${num(x.base)} → ${num(x.now)}${x.gainPct!=null&&x.gain?`（${x.gain>0?'+':''}${x.gainPct}%）`:''}</span></div></div>`;
   });
   return h+`</div>`;
+}
+// 延長後仍可拿到原訂 12/17 那天的成績：暫時只算到 12/17
+function originalReport(){
+  const cls=S.cls,mem=S.members;
+  try{
+    S.cls={...cls,end:ORIGINAL_END};S.members={};
+    Object.entries(mem).forEach(([id,m])=>{S.members[id]={...m,logs:Object.fromEntries(Object.entries(m.logs||{}).filter(([d])=>d<=ORIGINAL_END))}});
+    return finalReport();
+  }finally{S.cls=cls;S.members=mem}
 }
 function finalReport(){
   const a=classAnalysis(),fin=ended(),ins=analysisInsights(a);
@@ -904,7 +914,7 @@ function lineReport(){
   const rank=weekRank(),zero=all.filter(x=>!x.k.done),missing=rosterMissing();
   const ok=all.filter(x=>x.k.done>=x.k.goal).length,urgent=all.filter(mustToday);
   const names=a=>a.map(x=>x.m.name).join('、');
-  let s=`✨ ${S.cls.name}｜第 ${dayNo()} 天\n${md(t)}（${wd}）${extended()?`・延長到 ${md(S.cls.end)}`:''}\n`;
+  let s=`✨ ${S.cls.name}｜第 ${dayNo()} 天\n${md(t)}（${wd}）${extended()?`・更新到 ${endText()}`:''}\n`;
   if(all[0])s+=`\n本週 ${md(all[0].k.ws)}–${md(all[0].k.we)}\n達標 ${ok} 人／共 ${all.length} 人\n`;
   if(rank.length)s+=`\n👑 本週飛升榜\n`+rank.map(x=>`${x.title}｜${x.m.name}\n　 ${x.k.done}/${x.k.goal} 支 ${x.k.done>=x.k.goal?'✅ 達標':`還差 ${x.k.goal-x.k.done} 支`}`).join('\n')+'\n';
   if(zero.length)s+=`\n🌱 等你起飛\n${names(zero)}\n`;
@@ -1087,6 +1097,7 @@ document.addEventListener('click',async e=>{
   else if(act==='scpain'){S.sc.pain=b.dataset.v;const el=document.getElementById('sc-pain');if(el)el.value=b.dataset.v}
   else if(act==='scgen'){if(!(S.sc.topic||'').trim()){toast('先寫這支要拍什麼');return}S.scOut=scBuild();render();setTimeout(()=>{const o=document.querySelector('.out');if(o)o.scrollIntoView({behavior:'smooth',block:'start'})},50)}
   else if(act==='sccopy'){const o=S.scOut;if(!o)return;const k=b.dataset.k,i=+b.dataset.i;copyText(k==='script'?o.scriptText:k==='hook'?o.hooks[i][1]:k==='title'?o.titles[i]:o.caption)}
+  else if(act==='origrep'){if(S.isAdmin)copyText(originalReport())}
   else if(act==='finalrep'){if(S.isAdmin)copyText(finalReport())}
   else if(act==='line'){if(S.isAdmin)copyText(lineReport())}
   else if(act==='edit'){S.editing=S.editing===b.dataset.id?null:b.dataset.id;render()}
