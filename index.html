@@ -57,6 +57,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 .classname{font-family:var(--serif);font-weight:600;font-size:1.15rem}
 .dayno{font-size:.9rem;opacity:.85}
 .dayno b{font-size:1.4rem;font-weight:700;margin-right:2px}
+.extchip{font-size:.85rem;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--rose);color:#fff}
+.holitop{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.holitop svg{display:block;width:100%;height:34px}
+.sky.holi{padding-top:42px}
+.welcome.xmas .wcard{background:linear-gradient(170deg,#CFE6F5 0%,#E3EEF7 45%,#FFE3E3 100%)}
+.welcome.ny .wcard{background:linear-gradient(170deg,#D9CCFF 0%,#F1DDFB 45%,#FFEFC9 100%)}
+.welcome{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(61,49,112,.45);overflow:auto}
+.wcard{width:100%;max-width:350px;margin:auto;background:linear-gradient(170deg,#DCE8FF 0%,#EFE3FF 45%,#FFE6F1 100%);color:#3D3170;border-radius:28px;padding:18px 20px 22px;text-align:center;box-shadow:0 20px 60px rgba(61,49,112,.35)}
+.wcard svg{display:block;width:100%;max-width:250px;height:auto;margin:0 auto}
+.wcard h2{font-size:1.45rem;font-weight:900;margin:6px 0 4px}
+.wcard p{margin:0 0 6px;text-wrap:balance}
+.wprog{display:inline-block;margin:6px 0 0;padding:4px 14px;border-radius:999px;background:#fff;font-size:.88rem;font-weight:700;color:#A8456F}
+.loginart svg{display:block;width:190px;height:auto;margin:0 auto 4px}
+@media (prefers-reduced-motion: no-preference){.wcard{animation:wpop .35s ease-out}.wfly{animation:floaty 4s ease-in-out infinite}}
+@keyframes wpop{from{transform:scale(.92);opacity:0}}
 .herochart{margin:10px -18px 0;display:block}
 .herochart svg{display:block;width:100%;height:auto}
 .heronote{margin-left:auto;text-align:right;font-size:.78rem;color:var(--soft);line-height:1.2}
@@ -187,6 +202,7 @@ footer{text-align:center;font-size:.78rem;color:var(--soft);padding:10px 0 30px}
     <svg viewBox="0 0 16 16" width="16" height="16" style="right:5%;top:62px"><path d="M8 0 L9.6 6.4 L16 8 L9.6 9.6 L8 16 L6.4 9.6 L0 8 L6.4 6.4 Z" fill="#FFE08A"/></svg>
     <svg viewBox="0 0 16 16" width="11" height="11" style="left:30%;bottom:70px"><path d="M8 0 L9.6 6.4 L16 8 L9.6 9.6 L8 16 L6.4 9.6 L0 8 L6.4 6.4 Z" fill="#fff"/></svg>
   </div>
+  <div class="holitop" id="holitop"></div>
   <div class="sky-in" id="hero">
     <h1 class="title">仙女飛升計畫</h1>
     <p class="sub">日更・兩日更・三日更｜短影音成長導航</p>
@@ -255,7 +271,7 @@ const Cloud={
     const mine=myId();
     S.sel=mine;
     if(!mine&&S.lastProfile&&!S.newMember.name){const p=S.lastProfile;S.newMember={name:p.name||'',upline:p.upline||'',mode:Number(p.mode)||1}}
-    render();this.listen();
+    render();maybeWelcome();this.listen();
   },
   listen(){
     if(this.chan)return;
@@ -349,7 +365,7 @@ function loginMsg(r){
   return LOGIN_ERR[r.error]||'登入失敗，請檢查網路後再試一次';
 }
 function viewLogin(){
-  return`<div class="panel"><h2>仙女登入</h2><p class="muted" style="margin:0">只要輸入手機號碼就能登入，不用記密碼。同一支手機登入一次就會一直記住。</p>
+  return`<div class="panel"><div class="loginart">${fairySVG(dayIndex())}</div><h2 style="text-align:center">歡迎你，小仙女</h2><p class="muted" style="margin:0">只要輸入手機號碼就能登入，不用記密碼。同一支手機登入一次就會一直記住。</p>
   <label for="au-phone">手機號碼</label><input type="tel" id="au-phone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="例：0912345678" value="${esc(S.authPhone)}">
   <button class="btn rose block" data-act="auth">登入</button></div>
   <div class="panel"><h3>換手機了？</h3><p class="muted" style="margin:0">輸入同一個手機號碼，原本的打卡紀錄都會在。</p></div>`;
@@ -366,6 +382,9 @@ function range(){
 function totalDays(){return S.cls?diff(S.cls.start,S.cls.end)+1:0}
 function dayNo(){if(!S.cls)return 0;const n=diff(S.cls.start,today())+1;return Math.max(0,Math.min(n,totalDays()))}
 function ended(){return S.cls&&today()>S.cls.end}
+// 二班原訂 12/17 結束；設定裡的結束日期改得更晚時，畫面和戰報會自動顯示「延長時間到 ○/○」
+const ORIGINAL_END='2026-12-17',ORIGINAL_FROM='2026-11-01';
+function extended(){return!!S.cls&&S.cls.start>=ORIGINAL_FROM&&S.cls.start<=ORIGINAL_END&&S.cls.end>ORIGINAL_END}
 function followerSeries(m,dates){
   const logs=m.logs||{};let cur=Number(m.base)||0;
   const keys=Object.keys(logs).filter(k=>logs[k].followers!==''&&logs[k].followers!=null).sort();
@@ -474,10 +493,11 @@ function diagBox(){
 }
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-tab="${k}">${t}</button>`).join('')}
 function renderHero(){
-  let h=`<div class="brand">${LOGO}<div><h1 class="title">仙女飛升計畫</h1><p class="sub">日更・兩日更・三日更｜短影音成長導航</p></div></div>`;
+  const hd=holiday();$('#holitop').innerHTML=hd?holidayTop(hd):'';$('.sky').classList.toggle('holi',!!hd);
+  let h=`<div class="brand">${LOGO}<div><h1 class="title">仙女飛升計畫</h1><p class="sub">${hd?(hd.k==='xmas'?'🎄 ':'🎆 ')+hd.title+'，仙女們':'日更・兩日更・三日更｜短影音成長導航'}</p></div></div>`;
   if(S.user&&S.cls){
     const ts=teamSeries(),ms=sortedMembers(),gain=ms.reduce((a,m)=>a+stats(m).gain,0);
-    h+=`<div class="classline"><span class="classname">${esc(S.cls.name)}</span><span class="dayno">${ended()?'已結業':`第 <b>${dayNo()}</b> 天`} / 共 ${totalDays()} 天</span><span class="dayno">${md(S.cls.start)}–${md(S.cls.end)}</span>${ts?`<span class="heronote"><b>${sign(gain)}</b>全班漲粉</span>`:''}</div>`;
+    h+=`<div class="classline"><span class="classname">${esc(S.cls.name)}</span><span class="dayno">${ended()?'已結業':`第 <b>${dayNo()}</b> 天`} / 共 ${totalDays()} 天</span><span class="dayno">${md(S.cls.start)}–${md(S.cls.end)}</span>${extended()?`<span class="extchip">延長時間到 ${md(S.cls.end)}</span>`:''}${ts?`<span class="heronote"><b>${sign(gain)}</b>全班漲粉</span>`:''}</div>`;
     if(ts)h+=`<div class="herochart">${chartSVG({dates:ts.dates,line:ts.line,h:120,hero:true})}</div>`;
     else h+=`<div style="height:22px"></div>`;
   }else h+=`<div style="height:22px"></div>`;
@@ -508,6 +528,8 @@ function myReport(m){
   const k=weekInfo(m),mode=modeOf(m),st=stats(m),note=((m.logs||{})[today()]||{}).note;
   const tag=k.done>k.goal?`超標 ${k.done-k.goal} 支`:k.done===k.goal?'達標':`還差 ${k.goal-k.done} 支`;
   let r=`✦ ${m.name}｜第 ${k.w} 週（${md(k.ws)}–${md(k.we)}）\n\n・${MODES[mode].name}目標：${k.goal} 支\n・已完成：${k.done} 支（${tag}）`;
+  const rk=weekRank().find(x=>x.m.id===m.id||(x.m.personId&&x.m.personId===m.personId));
+  if(rk&&!ended())r+=`\n・本週稱號：${rk.title}（第 ${rk.no} 名）`;
   if(mode===1)r+=`\n・今天：${k.postedToday?'已發':'還沒發'}`;
   r+=`\n・目前粉絲：${num(k.now)}${k.wgain?`（本週 ${sign(k.wgain)}）`:''}`;
   if(st.streak>0)r+=`\n・連續達標：${st.streak} 週`;
@@ -520,6 +542,7 @@ function viewCheckin(){
   const m=S.members[S.sel];
   const done=ms.filter(x=>x.logs&&x.logs[t]);
   let h=`<div class="panel"><h2>修煉打卡</h2>`;
+  if(extended()&&!ended())h+=`<div class="notice"><b>📣 延長時間到 ${md(S.cls.end)}</b><br>原本 ${md(ORIGINAL_END)} 結束，現在繼續一起飛升。漏打的日子，把打卡日期改成發片那天就能補。</div>`;
   if(m)h+=`<p class="muted" style="margin:0">${esc(m.name)}，今天也一起飛升 ✨</p>`;
   const showAdd=!mine;
   if(showAdd){
@@ -837,6 +860,7 @@ const EXTRA_MSG=[
 '走到這裡的每一位，都值得幫自己鼓掌 ❤️'
 ];
 function dailyMsg(){
+  const h=holiday();if(h&&!ended())return h.rep;
   const n=dayNo(),left=totalDays()-n;
   if(ended())return DAILY_MSG[30];
   if(left===0)return DAILY_MSG[29];
@@ -846,26 +870,27 @@ function dailyMsg(){
 }
 // 今天一定要發：日更今天還沒發，或「還差的支數」已經等於「這週剩下的天數」
 function mustToday(x){const mode=modeOf(x.m),need=x.k.goal-x.k.done;return need>0&&((mode===1&&!x.k.postedToday)||need>=x.k.left)}
+// 本週飛升榜的可愛稱號：依名次給，每個人都不一樣
+const FAIRY_TITLES=['🥇 飛升女王','🥈 星光公主','🥉 月亮公主','🦄 獨角獸仙子','🦋 蝴蝶仙子','🌸 櫻花仙子','🍓 草莓仙子','🌈 彩虹仙子','🐰 兔兔仙子','🍑 蜜桃仙子','🐱 貓咪仙子','🌻 太陽花仙子','🍰 蛋糕仙子','🐻 熊熊仙子','🫧 泡泡仙子','🍒 櫻桃仙子','🐬 海豚仙子','🌷 鬱金香仙子','🍯 蜂蜜仙子','🐥 小雞仙子','🍩 甜甜圈仙子','🐿️ 松鼠仙子','🍋 檸檬仙子','🐼 熊貓仙子','🍭 棒棒糖仙子','🐧 企鵝仙子','🍀 幸運草仙子','🦊 狐狸仙子','☁️ 雲朵仙子','🍮 布丁仙子'];
+// 排名：本週完成率 → 本週支數 → 本週漲粉；本週還沒發片的人不排名
+function weekRank(){
+  return sortedMembers().map(m=>({m,k:weekInfo(m)})).filter(x=>x.k.done>0)
+    .sort((a,b)=>b.k.done/b.k.goal-a.k.done/a.k.goal||b.k.done-a.k.done||b.k.wgain-a.k.wgain)
+    .map((x,i)=>({...x,no:i+1,title:FAIRY_TITLES[i]||'✨ 閃亮仙子'}));
+}
 function lineReport(){
   const t=today(),wd='日一二三四五六'[parse(t).getDay()];
   const all=sortedMembers().map(m=>({m,k:weekInfo(m),st:stats(m)}));
-  const missing=rosterMissing(),total=all.length+missing.length,k0=all[0]&&all[0].k;
-  const done=all.filter(x=>x.k.done>=x.k.goal);
-  const urgent=all.filter(x=>mustToday(x));
-  const going=all.filter(x=>x.k.done<x.k.goal&&!mustToday(x));
-  const mn=x=>MODES[modeOf(x.m)].name;
-  let s=`✨ ${S.cls.name}｜${ended()?'已結業':`第 ${dayNo()} 天 / 共 ${totalDays()} 天`}\n${md(t)}（${wd}）｜本週達標 ${done.length} / ${total} 人\n`;
-  const prog=x=>`${x.m.name}｜${mn(x)}｜${x.k.done}/${x.k.goal} 支，${x.k.done>x.k.goal?`超標 ${x.k.done-x.k.goal} 支`:x.k.done===x.k.goal?'達標':`還差 ${x.k.goal-x.k.done} 支`}${modeOf(x.m)===1?`，今天${x.k.postedToday?'已發':'還沒發'}`:''}${x.k.wgain?`｜粉絲 ${sign(x.k.wgain)}`:''}`;
-  const byNeed=(a,b)=>(a.k.goal-a.k.done)-(b.k.goal-b.k.done);
-  s+=`\n✅ 已達標（${done.length}人）\n`+(done.length?done.map(prog).join('\n'):'還沒有人，大家加油')+'\n';
-  if(going.length)s+=`\n⏳ 進行中｜${k0?md(k0.we):''} 截止（${going.length}人）\n`+going.sort(byNeed).map(prog).join('\n')+'\n';
-  if(urgent.length)s+=`\n📌 今天要完成（${urgent.length}人）\n`+urgent.sort(byNeed).map(prog).join('\n')+'\n';
-  if(missing.length)s+=`\n🙋 還沒加入打卡（${missing.length}人）\n`+missing.map(n=>`${n}｜0 支，記得先加入打卡`).join('\n')+'\n';
-  if(ended()){const fin=all.filter(x=>x.st.allAchieved>=x.st.total);s+=`\n🏆 完成飛升（${fin.length}人）${fin.length?'\n'+fin.map(x=>x.m.name).join('、'):''}\n`}
-  const gain=all.reduce((a,x)=>a+x.st.gain,0);
-  s+=`\n🚀 全班累積漲粉 ${sign(gain)}\n\n`;
-  if(urgent.length&&!ended())s+=`今天要完成的寶寶們，記得完成任務唷！\n`;
-  s+=dailyMsg();
+  const rank=weekRank(),zero=all.filter(x=>!x.k.done),missing=rosterMissing();
+  const ok=all.filter(x=>x.k.done>=x.k.goal).length,urgent=all.filter(mustToday);
+  const names=a=>a.map(x=>x.m.name).join('、');
+  let s=`✨ ${S.cls.name}｜第 ${dayNo()} 天\n${md(t)}（${wd}）${extended()?`・延長到 ${md(S.cls.end)}`:''}\n`;
+  if(all[0])s+=`\n本週 ${md(all[0].k.ws)}–${md(all[0].k.we)}\n達標 ${ok} 人／共 ${all.length} 人\n`;
+  if(rank.length)s+=`\n👑 本週飛升榜\n`+rank.map(x=>`${x.title}｜${x.m.name}\n　 ${x.k.done}/${x.k.goal} 支 ${x.k.done>=x.k.goal?'✅ 達標':`還差 ${x.k.goal-x.k.done} 支`}`).join('\n')+'\n';
+  if(zero.length)s+=`\n🌱 等你起飛\n${names(zero)}\n`;
+  if(urgent.length)s+=`\n📌 今天記得發\n${names(urgent)}\n`;
+  if(missing.length)s+=`\n🙋 還沒加入打卡\n${missing.join('、')}\n`;
+  s+=`\n🚀 全班累積漲粉 ${sign(all.reduce((a,x)=>a+x.st.gain,0))}\n\n${dailyMsg()}`;
   return s;
 }
 
@@ -887,11 +912,102 @@ function viewSet(){
   return h;
 }
 
+/* ---------- 歡迎畫面：每支手機每天第一次打開時出現 ---------- */
+const WELCOME=[
+'你來了，今天的天空就亮了一點',
+'小仙女報到！今天也慢慢來，穩穩飛',
+'翅膀帶了嗎？我們一起出發吧',
+'不用完美，你願意開始就很可愛',
+'今天的你，也值得被看見',
+'深呼吸一下，挑一件小事拍下來就好',
+'先給自己一個大大的擁抱，再出發',
+'你的真實，就是最好看的濾鏡',
+'一小步也是飛，今天一起動一動',
+'謝謝你又回來了，我們很開心看到你'
+];
+/* 節日：聖誕 12/24–12/26、跨年 12/31、新年 1/1–1/3，日期到了自動出現，過了自動收起來 */
+function holiday(){
+  const t=today(),d=t.slice(5),y=+t.slice(0,4);
+  if(d>='12-24'&&d<='12-26')return{k:'xmas',title:d==='12-24'?'平安夜快樂':'聖誕快樂',btn:'收下聖誕祝福 🎁',
+    msg:{'12-24':'願你今晚平安、溫暖，被喜歡的人事物包圍','12-25':'願你今天收到滿滿的愛，也把可愛分給大家','12-26':'聖誕的溫暖還在，願你的每一天都像拆禮物'}[d],
+    rep:d==='12-24'?'🎄 平安夜快樂！願每位仙女平安、溫暖、被愛包圍 🎁':'🎄 聖誕快樂！願每位仙女收到滿滿的愛 🎁'};
+  if(d==='12-31')return{k:'ny',year:y+1,title:'跨年快樂',btn:`一起飛向 ${y+1} 🎆`,msg:`謝謝今年這麼努力的你，我們一起迎接 ${y+1}`,rep:`🎆 跨年快樂！謝謝今年努力的每一位，${y+1} 一起飛更高 ✨`};
+  if(d>='01-01'&&d<='01-03')return{k:'ny',year:y,title:`${y} 新年快樂`,btn:`${y} 開始飛升 🎆`,
+    msg:{'01-01':`新的一年、新的氣象，願你 ${y} 想做的事都慢慢實現`,'01-02':'新年新開始，願你健康、開心，越飛越高','01-03':`把今年的願望放進翅膀裡，${y} 一起出發`}[d],
+    rep:`🎆 ${y} 新年快樂！新年新氣象，願每位仙女越飛越高 ✨`};
+  return null;
+}
+function holidayTop(h){
+  const c=h.k==='xmas'?['#E5484D','#2F9E6E','#F2B632']:['#F2B632','#E57BA6','#8A6FE0'];
+  let g='<svg viewBox="0 0 400 34" preserveAspectRatio="xMidYMin slice" aria-hidden="true">';
+  for(let i=0;i<8;i++){const x=i*50;g+=`<path d="M${x} 2 Q${x+25} 22 ${x+50} 2" fill="none" stroke="${h.k==='xmas'?'#2F7D5B':'#B99BE8'}" stroke-width="2"/>`;
+    [[12,11],[25,14],[38,11]].forEach(([dx,dy],j)=>{const col=c[(i*3+j)%3];g+=h.k==='xmas'?`<ellipse cx="${x+dx}" cy="${dy+5}" rx="3.6" ry="5" fill="${col}"/>`:`<path d="M${x+dx-5} ${dy-2} h10 l-5 11Z" fill="${col}"/>`})}
+  return g+'</svg>';
+}
+const FAIRY_LOOKS=[['#8A6A5C','#F2A3C4','#FFD0E2'],['#5D4A7A','#A995EE','#D9CEFF'],['#B5794E','#7FC9BC','#C9EFE6'],['#6B4A45','#F3BE6B','#FFE7BC']];
+function fairySVG(k){
+  const h=holiday();
+  const [hair,dress,light]=h?(h.k==='xmas'?['#7A5546','#D9474F','#FFFFFF']:['#5D4A7A','#E9A93A','#FFF0C4']):FAIRY_LOOKS[k%FAIRY_LOOKS.length];
+  const star=(x,y,r,c)=>`<path transform="translate(${x} ${y}) scale(${r})" d="M0-10 L2.6-2.6 L10 0 L2.6 2.6 L0 10 L-2.6 2.6 L-10 0 L-2.6-2.6Z" fill="${c}"/>`;
+  // 背景：聖誕＝雪花、聖誕樹、禮物；跨年＝煙火
+  let back='',front='',hat='';
+  if(h&&h.k==='xmas'){
+    [[30,30],[70,24],[232,48],[18,100],[240,112],[60,80],[196,20]].forEach(([x,y],i)=>{const r=i%2?5:7;back+=`<path transform="translate(${x} ${y})" d="M0 ${-r}V${r}M${-r*.87} ${-r/2}L${r*.87} ${r/2}M${-r*.87} ${r/2}L${r*.87} ${-r/2}" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`});
+    front=`<rect x="37" y="196" width="8" height="14" fill="#8A5A3C"/><path d="M41 128 L58 156 H50 L64 178 H54 L70 200 H12 L28 178 H18 L32 156 H24Z" fill="#2F9E6E" stroke="#2F9E6E" stroke-width="3" stroke-linejoin="round"/>${star(41,126,.9,'#FFD04A')}<circle cx="37" cy="156" r="3.5" fill="#F2B632"/><circle cx="48" cy="170" r="3.5" fill="#E5484D"/><circle cx="31" cy="178" r="3.5" fill="#FFB8D0"/><circle cx="25" cy="193" r="3.5" fill="#E5484D"/><circle cx="54" cy="191" r="3.5" fill="#F2B632"/>
+    <rect x="196" y="182" width="40" height="32" rx="4" fill="#F2A3C4"/><rect x="192" y="175" width="48" height="11" rx="3" fill="#E57BA6"/><rect x="212" y="175" width="8" height="39" fill="#fff"/><path d="M216 175 C204 158 196 170 216 175 C236 170 228 158 216 175Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`;
+    hat=`<path d="M94 60 C98 26 132 8 158 20 C170 26 177 38 179 50 C170 42 164 42 160 46 L166 60Z" fill="#D9474F"/><rect x="88" y="52" width="84" height="16" rx="8" fill="#fff"/><circle cx="180" cy="54" r="9" fill="#fff"/>`;
+  }else if(h){
+    [[40,46,20,'#E57BA6'],[222,34,17,'#F2B632'],[26,122,13,'#8A6FE0'],[236,128,12,'#E57BA6'],[78,20,11,'#8A6FE0']].forEach(([x,y,r,c])=>{let d='';for(let i=0;i<10;i++){const a=i*Math.PI/5;d+=`M${(x+Math.cos(a)*r*.4).toFixed(1)} ${(y+Math.sin(a)*r*.4).toFixed(1)}L${(x+Math.cos(a)*r).toFixed(1)} ${(y+Math.sin(a)*r).toFixed(1)}`}back+=`<path d="${d}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`});
+    front=`<rect x="66" y="192" width="128" height="36" rx="18" fill="#8A5FCB" stroke="#fff" stroke-width="3"/><text x="130" y="219" text-anchor="middle" font-size="25" font-weight="900" letter-spacing="4" fill="#FFE08A" font-family="Arial,sans-serif">${h.year}</text>`;
+    hat=`<path d="M104 56 L99 26 L116 40 L130 16 L144 40 L161 26 L156 56 Q130 46 104 56Z" fill="#FFD04A" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><circle cx="130" cy="42" r="4" fill="#E57BA6"/>`;
+  }
+  return`<svg viewBox="0 0 260 232" role="img" aria-label="${h?(h.k==='xmas'?'戴聖誕帽的小仙女':'戴皇冠慶祝新年的小仙女'):'揮著魔法棒的小仙女'}">${back}
+  ${star(36,52,.9,'#FFD675')}${star(224,150,.7,'#FFD675')}${star(60,120,.5,'#fff')}${star(206,30,.5,'#fff')}${star(24,150,.5,'#F7A9C8')}
+  <g fill="#fff"><ellipse cx="130" cy="207" rx="86" ry="17"/><circle cx="82" cy="198" r="20"/><circle cx="118" cy="191" r="24"/><circle cx="158" cy="193" r="22"/><circle cx="188" cy="202" r="15"/></g>
+  <g class="wfly">
+  <g fill="#fff" fill-opacity=".85" stroke="#C9B8F5" stroke-width="2"><path d="M116 142 C82 92 40 100 48 130 C53 151 88 156 116 146Z"/><path d="M116 148 C86 150 62 168 74 182 C88 193 110 172 118 154Z"/><path d="M144 142 C178 92 220 100 212 130 C207 151 172 156 144 146Z"/><path d="M144 148 C174 150 198 168 186 182 C172 193 150 172 142 154Z"/></g>
+  <path d="M84 84 C78 28 182 28 176 84 C180 112 174 126 164 130 L96 130 C86 126 80 112 84 84Z" fill="${hair}"/>
+  ${h?'':`<circle cx="130" cy="31" r="15" fill="${hair}"/>`}
+  <path d="M117 178 v14 M143 178 v14" stroke="#FFE3D3" stroke-width="9" stroke-linecap="round"/>
+  <path d="M111 138 C95 144 90 156 94 166" fill="none" stroke="#FFE3D3" stroke-width="9" stroke-linecap="round"/>
+  <path d="M149 138 C164 138 176 126 183 112" fill="none" stroke="#FFE3D3" stroke-width="9" stroke-linecap="round"/>
+  <path d="M116 128 H144 C150 146 160 164 166 178 C158 188 150 178 142 184 C134 190 126 190 118 184 C110 178 102 188 94 178 C100 164 110 146 116 128Z" fill="${dress}"/>
+  <path d="M94 178 C102 188 110 178 118 184 C126 190 134 190 142 184 C150 178 158 188 166 178" fill="none" stroke="${light}" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="130" cy="150" r="3" fill="${light}"/><circle cx="118" cy="163" r="3" fill="${light}"/><circle cx="142" cy="163" r="3" fill="${light}"/>
+  <path d="M179 122 L198 82" stroke="#C8902F" stroke-width="4" stroke-linecap="round"/><circle cx="183" cy="112" r="6.5" fill="#FFE3D3"/>
+  <path transform="translate(201 74) rotate(14)" d="M0-17 L5-6 L17-5 L8 3 L11 15 L0 9 L-11 15 L-8 3 L-17-5 L-5-6Z" fill="#FFD675" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="130" cy="90" r="39" fill="#FFE3D3"/>
+  <path d="M91 90 C89 58 108 47 130 47 C152 47 171 58 169 90 C163 80 157 72 150 67 C140 77 112 82 98 76 C95 80 93 84 91 90Z" fill="${hair}"/>
+  ${h?hat:`<g fill="${light}" stroke="${dress}" stroke-width="1.5"><circle cx="106" cy="56" r="6"/><circle cx="118" cy="50" r="6"/><circle cx="131" cy="48" r="6.5"/><circle cx="144" cy="50" r="6"/><circle cx="155" cy="56" r="6"/></g>`}
+  <ellipse cx="114" cy="96" rx="4.6" ry="6" fill="#3D3170"/><ellipse cx="146" cy="96" rx="4.6" ry="6" fill="#3D3170"/><circle cx="115.8" cy="93.6" r="1.8" fill="#fff"/><circle cx="147.8" cy="93.6" r="1.8" fill="#fff"/>
+  <ellipse cx="104" cy="107" rx="7" ry="4.2" fill="#FFAFC5" opacity=".8"/><ellipse cx="156" cy="107" rx="7" ry="4.2" fill="#FFAFC5" opacity=".8"/>
+  <path d="M123 106 Q130 114 137 106" fill="none" stroke="#C0587F" stroke-width="2.6" stroke-linecap="round"/>
+  </g>${front}</svg>`;
+}
+const dayIndex=()=>Math.abs(diff('2026-01-01',today()));
+let welcomed='';
+function closeWelcome(){const w=document.getElementById('welcome');if(w)w.remove()}
+function maybeWelcome(){
+  if(!S.user||!S.cls||S.loadErr)return;
+  const h=holiday(),key=today()+'|'+S.user.id+(h?'|'+h.k:'');
+  if(welcomed===key)return;
+  try{if(localStorage.getItem('fairy-welcome')===key){welcomed=key;return}}catch(e){}
+  welcomed=key;try{localStorage.setItem('fairy-welcome',key)}catch(e){}
+  const m=S.members[myId()],hr=new Date().getHours(),hi=hr<5?'夜深了':hr<11?'早安':hr<18?'午安':'晚安';
+  const name=m?m.name:(S.lastProfile&&S.lastProfile.name)||'小仙女',n=dayIndex();
+  let info='';
+  if(m&&!ended()&&today()>=S.cls.start){const k=weekInfo(m);info=`<div class="wprog">本週 ${k.done}/${k.goal} 支${k.done>=k.goal?'，達標了 🎉':`，還差 ${k.goal-k.done} 支`}</div>`}
+  closeWelcome();
+  document.body.insertAdjacentHTML('beforeend',`<div class="welcome ${h?h.k:''}" id="welcome" role="dialog" aria-modal="true" aria-labelledby="w-t"><div class="wcard">${fairySVG(n)}<h2 id="w-t">${h?h.title:hi}，${esc(name)}</h2><p>${h?h.msg:WELCOME[n%WELCOME.length]}</p>${info}<button class="btn rose block" data-act="closewelcome">${h?h.btn:'開始今天的飛升 ✨'}</button></div></div>`);
+  const b=document.querySelector('#welcome button');if(b)b.focus({preventScroll:true});
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const tb=e.target.closest('[data-tab]');if(tb){S.tab=tb.dataset.tab;render();window.scrollTo({top:0});return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const act=b.dataset.act,v=k=>{const el=document.getElementById(k);return el?el.value.trim():''};
+  if(act==='closewelcome'){closeWelcome();return}
   if(act==='auth'){
     const phone=v('au-phone').replace(/\D/g,'');
     S.authPhone=v('au-phone');
@@ -971,7 +1087,7 @@ document.addEventListener('change',e=>{
   if(k==='sel'){const m=S.members[t.value],l=m&&m.logs&&m.logs[S.draft.date];S.draft.videos=l?Number(l.videos)||0:0;S.draft.followers=l?l.followers:'';S.draft.note=l?l.note||'':'';S.addOpen=false}
   t.blur();render();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&/^au-/.test(e.target.id)){const b=document.querySelector('[data-act="auth"]');if(b)b.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeWelcome();if(e.key==='Enter'&&e.target&&/^au-/.test(e.target.id)){const b=document.querySelector('[data-act="auth"]');if(b)b.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.user)Cloud.soon()});
 
 /* ---------- boot ---------- */
