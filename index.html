@@ -58,9 +58,29 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dayno{font-size:.9rem;opacity:.85}
 .dayno b{font-size:1.4rem;font-weight:700;margin-right:2px}
 .extchip{font-size:.85rem;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--rose);color:#fff}
-.holitop{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.holitop{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .holitop svg{display:block;width:100%;height:34px}
 .sky.holi{padding-top:42px}
+/* 聖誕介面：12/24–12/26 自動套用 */
+html.xmas{--bg:#F3F8F5;--ink:#2F3F3A;--soft:#5F746C;--line:#D9E6DF;--rose:#C93C46;--rose-soft:#FBE3E2;--gold:#A86F12;--gold-soft:#FBEFD3;--mint:#23805A;--mint-soft:#DBF0E5;--sky2:#2F9E6E;--hero-line:#C93C46}
+html.xmas body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke='%23BFD9D3' stroke-width='1.6' stroke-linecap='round' opacity='.75'%3E%3Cpath id='a' d='M28 20v16M21 24l14 8M21 32l14-8'/%3E%3Cpath d='M88 78v12M83 81l10 6M83 87l10-6'/%3E%3C/g%3E%3Ccircle cx='86' cy='26' r='2.5' fill='%23F0C9C9'/%3E%3Ccircle cx='30' cy='90' r='2.5' fill='%23CFE3DC'/%3E%3C/svg%3E")}
+.xmas .sky{background:linear-gradient(170deg,#BFDDEB 0%,#DDEEF3 55%,#FBE6E4 100%)}
+.xmas .sky::after{display:none}.xmas .sky.plain{padding-bottom:62px}
+.xmas .decor{display:none}
+.xmas .title{color:#A92C36}
+.xmas .heronote b{color:#A92C36}
+.xmas .brand{position:relative}
+.xmas .brand::before{content:"";position:absolute;left:-10px;top:-17px;width:46px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'%3E%3Cpath d='M8 32C12 10 30 2 44 8C52 12 55 20 55 28C50 22 46 22 43 24L48 32Z' fill='%23D9474F'/%3E%3Crect x='3' y='28' width='50' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='54' cy='30' r='6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-14deg);z-index:1}
+.xmas .tabs{background:rgba(255,255,255,.95);border-bottom:0}
+.xmas .tabs::after{content:"";display:block;height:5px;background:repeating-linear-gradient(115deg,#D9474F 0 10px,#fff 10px 20px,#2F9E6E 20px 30px,#fff 30px 40px)}
+.xmas .panel,.xmas .diag{position:relative}
+.xmas .panel::before,.xmas .diag::before{content:"";position:absolute;right:-7px;top:-15px;width:40px;height:33px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'%3E%3Cpath d='M24 24C18 10 10 14 8 6C2 12 6 16 2 20C10 20 10 28 24 24Z' fill='%232F9E6E'/%3E%3Cpath d='M24 24C30 10 38 14 40 6C46 12 42 16 46 20C38 20 38 28 24 24Z' fill='%23247F58'/%3E%3Ccircle cx='19' cy='27' r='6' fill='%23D9474F'/%3E%3Ccircle cx='29' cy='27' r='6' fill='%23D9474F'/%3E%3Ccircle cx='24' cy='33' r='6' fill='%23C23841'/%3E%3Ccircle cx='17' cy='25' r='1.6' fill='%23fff'/%3E%3Ccircle cx='27' cy='25' r='1.6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;z-index:1}
+.xmas .panel{box-shadow:0 6px 20px rgba(35,90,70,.1)}
+.xmas .btn:not(.rose):not(.ghost){background:#1F6B4C;color:#fff}
+.xscene{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:92px!important}
+.snow{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9}
+@media (prefers-reduced-motion: no-preference){.snow{animation:snowfall linear infinite}}
+@keyframes snowfall{to{transform:translate(18px,330px)}}
 .welcome.xmas .wcard{background:linear-gradient(170deg,#CFE6F5 0%,#E3EEF7 45%,#FFE3E3 100%)}
 .welcome.ny .wcard{background:linear-gradient(170deg,#D9CCFF 0%,#F1DDFB 45%,#FFEFC9 100%)}
 .welcome{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(61,49,112,.45);overflow:auto}
@@ -493,7 +513,7 @@ function diagBox(){
 }
 function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,t])=>`<button class="tab" role="tab" aria-selected="${S.tab===k}" data-tab="${k}">${t}</button>`).join('')}
 function renderHero(){
-  const hd=holiday();$('#holitop').innerHTML=hd?holidayTop(hd):'';$('.sky').classList.toggle('holi',!!hd);
+  const hd=holiday();$('#holitop').innerHTML=hd?holidayTop(hd):'';$('.sky').classList.toggle('holi',!!hd);$('.sky').classList.toggle('plain',!(S.user&&S.cls));document.documentElement.classList.toggle('xmas',!!hd&&hd.k==='xmas');
   let h=`<div class="brand">${LOGO}<div><h1 class="title">仙女飛升計畫</h1><p class="sub">${hd?(hd.k==='xmas'?'🎄 ':'🎆 ')+hd.title+'，仙女們':'日更・兩日更・三日更｜短影音成長導航'}</p></div></div>`;
   if(S.user&&S.cls){
     const ts=teamSeries(),ms=sortedMembers(),gain=ms.reduce((a,m)=>a+stats(m).gain,0);
@@ -942,7 +962,17 @@ function holidayTop(h){
   let g='<svg viewBox="0 0 400 34" preserveAspectRatio="xMidYMin slice" aria-hidden="true">';
   for(let i=0;i<8;i++){const x=i*50;g+=`<path d="M${x} 2 Q${x+25} 22 ${x+50} 2" fill="none" stroke="${h.k==='xmas'?'#2F7D5B':'#B99BE8'}" stroke-width="2"/>`;
     [[12,11],[25,14],[38,11]].forEach(([dx,dy],j)=>{const col=c[(i*3+j)%3];g+=h.k==='xmas'?`<ellipse cx="${x+dx}" cy="${dy+5}" rx="3.6" ry="5" fill="${col}"/>`:`<path d="M${x+dx-5} ${dy-2} h10 l-5 11Z" fill="${col}"/>`})}
-  return g+'</svg>';
+  g+='</svg>';
+  if(h.k!=='xmas')return g;
+  // 飄雪（起始位置錯開，關閉動畫時也會散落在畫面上）
+  for(let i=0;i<20;i++){const sz=4+i%4*2;g+=`<i class="snow" style="left:${(i*37)%100}%;width:${sz}px;height:${sz}px;top:${(i*53)%200-12}px;animation-duration:${9+i%6}s;animation-delay:-${i*1.3}s"></i>`}
+  // 雪地、聖誕樹和小屋
+  const tree=(x,y,k,c)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-3" y="-6" width="6" height="8" fill="#8A5A3C"/><path d="M0-58 L14-36 H8 L20-18 H12 L24-4 H-24 L-12-18 H-20 L-8-36 H-14Z" fill="${c}"/><path d="M0-58 L7-47 Q3-43 0-47 Q-3-43-7-47Z" fill="#fff"/><circle cx="-6" cy="-28" r="2.6" fill="#F2B632"/><circle cx="7" cy="-20" r="2.6" fill="#E5484D"/><circle cx="-9" cy="-10" r="2.6" fill="#E5484D"/><circle cx="5" cy="-9" r="2.6" fill="#F2B632"/><path d="M0-66 l2.2 5 5.4.4-4.1 3.5 1.3 5.3L0-54.7l-4.8 2.9 1.3-5.3-4.1-3.5 5.4-.4Z" fill="#FFD04A"/></g>`;
+  g+=`<svg class="xscene" viewBox="0 0 400 92" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 62 Q90 34 190 58 T400 48 V92 H0Z" fill="#fff" opacity=".65"/>
+  ${tree(232,68,.62,'#5DAE8B')}${tree(262,72,.85,'#2F9E6E')}
+  <g transform="translate(176 48)"><path d="M0 12 H34 V32 H0Z" fill="#C9705F"/><path d="M-6 14 L17-6 L40 14Z" fill="#fff"/><rect x="26" y="-6" width="6" height="12" fill="#A9584A"/><rect x="13" y="19" width="9" height="13" rx="4" fill="#7A4236"/><rect x="3" y="17" width="7" height="7" fill="#FFE08A"/><rect x="25" y="17" width="7" height="7" fill="#FFE08A"/></g>
+  <path d="M0 80 Q110 60 220 76 T400 70 V92 H0Z" fill="#fff"/></svg>`;
+  return g;
 }
 const FAIRY_LOOKS=[['#8A6A5C','#F2A3C4','#FFD0E2'],['#5D4A7A','#A995EE','#D9CEFF'],['#B5794E','#7FC9BC','#C9EFE6'],['#6B4A45','#F3BE6B','#FFE7BC']];
 function fairySVG(k){
