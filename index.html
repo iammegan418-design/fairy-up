@@ -805,6 +805,45 @@ const DAILY_MSG=[
 '恭喜每一位堅持到最後的寶寶 🎉',
 '下一班見，我們繼續飛升 🎉'
 ];
+// 班期超過 30 天時，第 30 天起輪流使用這些鼓勵語
+const EXTRA_MSG=[
+'進入延長賽，願意繼續的你已經很不一樣了 ❤️',
+'習慣已經養成了，今天照平常的節奏拍就好 ❤️',
+'今天翻翻留言，觀眾問的問題就是下一支的題目 ❤️',
+'換一個新的開頭試試看，同樣的主題也會有新感覺 ❤️',
+'把以前拍過的主題，用現在的你再拍一次 ❤️',
+'忙的時候先拍 15 秒，有發就有累積 ❤️',
+'今天拍一個你最常被朋友問的問題吧 ❤️',
+'數字起起伏伏很正常，節奏穩住最重要 ❤️',
+'今天去幫一位夥伴留言，互相打氣走得更遠 ❤️',
+'一次拍兩支，明天的自己會感謝你 ❤️',
+'說一件最近讓你開心的小事，真實最動人 ❤️',
+'落後的寶寶不用急，今天補一支就是前進 ❤️',
+'看看哪一支最多人看，想想為什麼，再拍一次 ❤️',
+'今天試試看把影片剪短一點，重點更清楚 ❤️',
+'你的日常，可能正是別人想看的內容 ❤️',
+'不用等準備好，拍了就會越來越好 ❤️',
+'今天分享一個你踩過的小地雷吧 ❤️',
+'換個地方拍，畫面新鮮感就來了 ❤️',
+'字幕大一點、重點字換個顏色，今天試試看 ❤️',
+'想放棄的時候，回頭看看第一支影片 ❤️',
+'今天拍「我一直在堅持的一件小事」❤️',
+'一支一支慢慢累積，時間會站在你這邊 ❤️',
+'卡住了就說出來，群組裡都是你的隊友 ❤️',
+'今天對鏡頭笑一個，觀眾感覺得到 ❤️',
+'固定一個時間拍片，習慣會帶著你走 ❤️',
+'每一次打卡，都是對自己的承諾 ❤️',
+'今天整理一下接下來想拍的 3 個主題 ❤️',
+'走到這裡的每一位，都值得幫自己鼓掌 ❤️'
+];
+function dailyMsg(){
+  const n=dayNo(),left=totalDays()-n;
+  if(ended())return DAILY_MSG[30];
+  if(left===0)return DAILY_MSG[29];
+  if(n<=29)return DAILY_MSG[Math.max(0,n-1)];
+  if(left<=3)return DAILY_MSG[27];
+  return EXTRA_MSG[(n-30)%EXTRA_MSG.length];
+}
 // 今天一定要發：日更今天還沒發，或「還差的支數」已經等於「這週剩下的天數」
 function mustToday(x){const mode=modeOf(x.m),need=x.k.goal-x.k.done;return need>0&&((mode===1&&!x.k.postedToday)||need>=x.k.left)}
 function lineReport(){
@@ -826,7 +865,7 @@ function lineReport(){
   const gain=all.reduce((a,x)=>a+x.st.gain,0);
   s+=`\n🚀 全班累積漲粉 ${sign(gain)}\n\n`;
   if(urgent.length&&!ended())s+=`今天要完成的寶寶們，記得完成任務唷！\n`;
-  s+=ended()?DAILY_MSG[30]:dayNo()===totalDays()?DAILY_MSG[29]:DAILY_MSG[Math.max(0,Math.min(dayNo()-1,28))];
+  s+=dailyMsg();
   return s;
 }
 
